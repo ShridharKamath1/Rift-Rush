@@ -1,0 +1,26 @@
+{
+  "name": "Rift Rush",
+  "short_name": "Rift Rush",
+  "description": "High-intensity neon sci-fi arcade survival game with boss waves, overdrive power-ups, near-miss grazes, daily streaks, and shareable score cards.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#03040a",
+  "theme_color": "#05060d",
+  "categories": ["games", "action", "arcade"],
+  "icons": [
+    {
+      "src": "icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
