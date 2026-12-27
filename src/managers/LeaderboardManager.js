@@ -30,9 +30,19 @@ export function computeRank(run) {
 export class LeaderboardManager {
   /** @param {import('./SaveManager.js').SaveManager} save */
   constructor(save, remoteAdapter = null) {
-    this.save = save;
-    this.remote = remoteAdapter;
-  }
+  this.save = save;
+  this.remote = remoteAdapter;
+
+  this.remoteEntries = Object.fromEntries(
+    MODE_ORDER.map((mode) => [mode, []])
+  );
+
+  this.remoteLoaded = Object.fromEntries(
+    MODE_ORDER.map((mode) => [mode, false])
+  );
+
+  this.onChange = null;
+}
 
   get pilotName() {
     return sanitizePilotName(this.save.data.pilotName);
@@ -56,9 +66,28 @@ export class LeaderboardManager {
   }
 
   list(mode) {
-    return this._bucket(mode).slice(0, LEADERBOARD_LIMIT);
+  if (this.remoteLoaded[mode]) {
+    return this.remoteEntries[mode];
   }
 
+  return this._bucket(mode).slice(0, LEADERBOARD_LIMIT);
+}
+async refresh(mode) {
+  if (!this.remote || !MODE_ORDER.includes(mode)) return;
+
+  try {
+    const entries = await this.remote.fetchTop(mode);
+
+    this.remoteEntries[mode] = entries.slice(0, LEADERBOARD_LIMIT);
+    this.remoteLoaded[mode] = true;
+
+    if (typeof this.onChange === 'function') {
+      this.onChange();
+    }
+  } catch (error) {
+    console.warn('Global leaderboard could not be loaded:', error);
+  }
+}
   /**
    * Record a finished run into the local leaderboard.
    * @returns {{ rank: number|null, isTop1: boolean, entry: object|null }}

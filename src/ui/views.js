@@ -188,7 +188,7 @@ export function leaderboard({ mode, entries, pilotName }) {
       }).join('')
     : '<tr><td colspan="6" class="lb-empty">No runs recorded in this mode yet. Launch a sortie to claim #1!</td></tr>';
   return `<div class="panel wide">
-    <header><h2>Leaderboard</h2><p class="meta">Local Top 10 · Save your pilot callsign for leaderboards &amp; share cards</p></header>
+    <header><h2>Leaderboard</h2><p class="meta">Global Top 10 · Save your pilot callsign for leaderboards &amp; share cards</p></header>
     <div class="lb-bar">
       <div class="lb-tabs">${tabs}</div>
       <div class="pilot-edit">

@@ -9,6 +9,7 @@ import { AchievementManager } from './managers/AchievementManager.js';
 import { ProgressionManager } from './managers/ProgressionManager.js';
 import { DailyChallengeManager } from './managers/DailyChallengeManager.js';
 import { LeaderboardManager } from './managers/LeaderboardManager.js';
+import { createSupabaseLeaderboard } from './managers/SupabaseLeaderboard.js';
 import { AudioManager } from './managers/AudioManager.js';
 import { applyRunToStats, xpForRun } from './managers/StatsModel.js';
 import { InputManager, keyLabel } from './input/InputManager.js';
@@ -45,12 +46,21 @@ class Game {
     this.progression = new ProgressionManager(this.save);
     this.achievements = new AchievementManager(this.save);
     this.daily = new DailyChallengeManager(this.save);
-    this.leaderboard = new LeaderboardManager(this.save);
+    this.leaderboard = new LeaderboardManager(
+  this.save,
+  createSupabaseLeaderboard()
+);
     this.lbMode = 'endless';
-    this.ui = new UIManager(document.getElementById('screens'), document.getElementById('toasts'), {
-      onAction: (action, data) => this.handleAction(action, data),
-      onSetting: (key, value, commit) => this.handleSetting(key, value, commit),
-    });
+   this.ui = new UIManager(document.getElementById('screens'), document.getElementById('toasts'), {
+  onAction: (action, data) => this.handleAction(action, data),
+  onSetting: (key, value, commit) => this.handleSetting(key, value, commit),
+});
+
+this.leaderboard.onChange = () => {
+  if (this.ui.current === 'leaderboard') {
+    this.ui.refresh();
+  }
+};
     this.engine = new GameEngine({
       update: (dt) => this.update(dt),
       render: (dt) => this.render(dt),
@@ -278,10 +288,14 @@ class Game {
   handleAction(action, data) {
     switch (action) {
       case 'goto':
-        this.confirmReset = false;
-        this.audio.play('click');
-        this.ui.show(data.screen);
-        break;
+  this.confirmReset = false;
+  this.audio.play('click');
+  this.ui.show(data.screen);
+
+  if (data.screen === 'leaderboard') {
+    this.leaderboard.refresh(this.lbMode);
+  }
+  break;
       case 'back':
         this.confirmReset = false;
         this.audio.play('back');
@@ -306,10 +320,11 @@ class Game {
         this.ui.refresh();
         break;
       case 'lb-mode':
-        this.lbMode = data.mode || 'endless';
-        this.audio.play('click');
-        this.ui.refresh();
-        break;
+  this.lbMode = data.mode || 'endless';
+  this.audio.play('click');
+  this.ui.refresh();
+  this.leaderboard.refresh(this.lbMode);
+  break;
       case 'share-card':
         this.audio.play('click');
         if (this.result) {
