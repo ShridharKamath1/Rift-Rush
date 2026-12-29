@@ -1,4 +1,4 @@
-import { ARENA, MODES, QUALITY, SHIPS, TRAILS, DEFAULT_BINDINGS } from './config.js';
+import { ARENA, MODES, MODE_ORDER, QUALITY, SHIPS, TRAILS, DEFAULT_BINDINGS } from './config.js';
 import { EventBus } from './core/EventBus.js';
 import { GameEngine } from './core/GameEngine.js';
 import { GameStateManager, STATES } from './core/GameStateManager.js';
@@ -60,6 +60,9 @@ this.leaderboard.onChange = () => {
   if (this.ui.current === 'leaderboard') {
     this.ui.refresh();
   }
+};
+this.leaderboard.onSubmitError = () => {
+  this.ui.toast({ title: 'Global score not saved', body: 'Check your connection or adblocker and try again.', icon: '!', kind: 'warn' });
 };
     this.engine = new GameEngine({
       update: (dt) => this.update(dt),
@@ -240,17 +243,35 @@ this.leaderboard.onChange = () => {
       }
       return;
     }
-    if (!(key in this.settings)) return;
-    this.settings[key] = value;
+    if (key === 'bindings' || !Object.prototype.hasOwnProperty.call(this.settings, key)) return;
+    let safeValue = value;
+    if (key === 'masterVolume' || key === 'musicVolume' || key === 'sfxVolume') {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return;
+      safeValue = Math.min(1, Math.max(0, n));
+    } else if (key === 'sensitivity') {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return;
+      safeValue = Math.min(1.5, Math.max(0.5, n));
+    } else if (key === 'quality') {
+      if (!Object.prototype.hasOwnProperty.call(QUALITY, value)) return;
+    } else if (key === 'touchControls') {
+      if (!['auto', 'on', 'off'].includes(value)) return;
+    } else if (typeof this.settings[key] === 'boolean') {
+      safeValue = Boolean(value);
+    } else {
+      return;
+    }
+    this.settings[key] = safeValue;
     if (AUDIO_KEYS.has(key)) this.audio.applySettings(this.settings);
     else if (key === 'quality') {
-      this.renderer.setQuality(value);
-      this.particles.setCap(QUALITY[value].particleCap);
+      this.renderer.setQuality(safeValue);
+      this.particles.setCap(QUALITY[safeValue].particleCap);
       this.resize();
-    } else if (key === 'particles') this.particles.enabled = value;
+    } else if (key === 'particles') this.particles.enabled = safeValue;
     else if (key === 'sensitivity') {
-      this.input.setSensitivity(value);
-      if (this.session) this.session.player.sensitivity = value;
+      this.input.setSensitivity(safeValue);
+      if (this.session) this.session.player.sensitivity = safeValue;
     } else if (key === 'touchControls') this.updateTouchVisibility();
     if (commit) {
       this.save.save();
@@ -320,11 +341,11 @@ this.leaderboard.onChange = () => {
         this.ui.refresh();
         break;
       case 'lb-mode':
-  this.lbMode = data.mode || 'endless';
-  this.audio.play('click');
-  this.ui.refresh();
-  this.leaderboard.refresh(this.lbMode);
-  break;
+        this.lbMode = MODE_ORDER.includes(data.mode) ? data.mode : 'endless';
+        this.audio.play('click');
+        this.ui.refresh();
+        this.leaderboard.refresh(this.lbMode);
+        break;
       case 'share-card':
         this.audio.play('click');
         if (this.result) {

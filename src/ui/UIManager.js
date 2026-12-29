@@ -55,6 +55,7 @@ export class UIManager {
 
   /** Show a screen. `push` records the previous screen so Back can return to it. */
   show(name, { push = true } = {}) {
+    if (!this.views.has(name) || !this.screens.has(name)) return;
     if (push && this.current && this.current !== name) this.history.push(this.current);
     this.current = name;
     this._activate(name);

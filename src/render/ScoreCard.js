@@ -166,6 +166,7 @@ export async function downloadScoreCard(opts) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
+  a.rel = 'noopener';
   a.download = `riftrush-${Math.floor(opts.result.score)}.png`;
   document.body.appendChild(a);
   a.click();
@@ -180,7 +181,9 @@ export async function downloadScoreCard(opts) {
  * @returns {Promise<'shared'|'copied'|'downloaded'>}
  */
 export async function shareScoreCard(opts) {
-  const shareUrl = typeof window !== 'undefined' && window.location.protocol.startsWith('http') ? window.location.href : '';
+  const shareUrl = typeof window !== 'undefined' && window.location.protocol.startsWith('http')
+    ? `${window.location.origin}${window.location.pathname}`
+    : '';
   const text = buildShareText({ result: opts.result, pilotName: opts.pilotName, url: shareUrl });
   const blob = await generateScoreCardBlob(opts);
 

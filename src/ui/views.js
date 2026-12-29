@@ -10,10 +10,13 @@ import { shipSvg } from '../render/SpriteArt.js';
  */
 
 export function esc(value) {
-  return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-const num = (n) => Math.floor(n).toLocaleString('en-US');
+const num = (n) => {
+  const v = Number(n);
+  return Number.isFinite(v) ? Math.floor(v).toLocaleString('en-US') : '0';
+};
 const back = '<button class="btn ghost" data-action="back">← Back</button>';
 
 function xpBar(info) {
@@ -151,23 +154,23 @@ export function achievements({ list }) {
       <div class="icon" aria-hidden="true">${esc(a.icon)}</div>
       <div><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p>
         <div class="meter small"><i style="width:${Math.round(a.progress * 100)}%"></i></div>
-        <p class="meta">${a.unlocked ? `Unlocked · +${a.xp} XP` : `${num(a.value)} / ${num(a.target)}${a.unit} · +${a.xp} XP`}</p></div>
+        <p class="meta">${a.unlocked ? `Unlocked · +${num(a.xp)} XP` : `${num(a.value)} / ${num(a.target)}${esc(a.unit)} · +${num(a.xp)} XP`}</p></div>
     </article>`).join('');
   return `<div class="panel wide"><header><h2>Achievements <small>${done}/${list.length}</small></h2></header><div class="grid3">${items}</div><footer>${back}</footer></div>`;
 }
 
 export function daily({ state }) {
-  const objs = state.objectives.map((o) => `<li class="${o.done ? 'done' : ''}"><span class="check" aria-hidden="true">${o.done ? '✔' : ''}</span><span>${esc(o.label)}</span><b>+${o.xp} XP</b></li>`).join('');
+  const objs = state.objectives.map((o) => `<li class="${o.done ? 'done' : ''}"><span class="check" aria-hidden="true">${o.done ? '✔' : ''}</span><span>${esc(o.label)}</span><b>+${num(o.xp)} XP</b></li>`).join('');
   const track = (state.streakTrack || []).map((s) => `<div class="streak-day ${s.claimed ? 'claimed' : ''} ${s.current ? 'current' : ''}">
-      <span class="sd-d">D${s.day}${s.day === 7 ? '+' : ''}</span>
-      <span class="sd-xp">+${s.xp}</span>
+      <span class="sd-d">D${num(s.day)}${s.day === 7 ? '+' : ''}</span>
+      <span class="sd-xp">+${num(s.xp)}</span>
       <span class="sd-lbl">${esc(s.label)}</span>
     </div>`).join('');
-  return `<div class="panel wide"><header><h2>Daily Challenge</h2><p class="meta">${esc(state.date)} · ${state.streak > 0 ? `🔥 ${state.streak}-day streak` : 'Start a streak today!'}</p></header>
+  return `<div class="panel wide"><header><h2>Daily Challenge</h2><p class="meta">${esc(state.date)} · ${state.streak > 0 ? `🔥 ${num(state.streak)}-day streak` : 'Start a streak today!'}</p></header>
     <ul class="objectives">${objs}</ul>
     <h3 class="sub">7-Day Streak Rewards</h3>
     <div class="streak-track">${track}</div>
-    <p class="meta">${state.checkInClaimed ? '✔ Daily check-in XP claimed.' : `Play a daily run (10s+) for a +${state.checkInXp || 25} XP check-in reward.`} ${state.bonusClaimed ? 'All-clear & streak bonus claimed today!' : `Clear all three for +${state.bonusXp} XP + streak bonus (+${state.nextReward ? state.nextReward.xp : 40} XP).`} Today's best: <b>${num(state.bestScore)}</b></p>
+    <p class="meta">${state.checkInClaimed ? '✔ Daily check-in XP claimed.' : `Play a daily run (10s+) for a +${num(state.checkInXp || 25)} XP check-in reward.`} ${state.bonusClaimed ? 'All-clear & streak bonus claimed today!' : `Clear all three for +${num(state.bonusXp)} XP + streak bonus (+${num(state.nextReward ? state.nextReward.xp : 40)} XP).`} Today's best: <b>${num(state.bestScore)}</b></p>
     <div class="actions"><button class="btn primary" data-action="start" data-mode="daily">Play Daily</button>${back}</div></div>`;
 }
 
@@ -181,9 +184,9 @@ export function leaderboard({ mode, entries, pilotName }) {
           <td class="rank">#${i + 1}</td>
           <td><span class="lb-dot" style="background:${ship.color}"></span>${esc(e.name)}</td>
           <td class="num"><b>${num(e.score)}</b></td>
-          <td class="num">${formatDuration(e.time || 0)}</td>
-          <td class="num">${e.bosses || 0}</td>
-          <td class="num">x${e.maxCombo || 0}</td>
+          <td class="num">${esc(formatDuration(Number.isFinite(Number(e.time)) ? Number(e.time) : 0))}</td>
+          <td class="num">${num(e.bosses || 0)}</td>
+          <td class="num">x${num(e.maxCombo || 0)}</td>
         </tr>`;
       }).join('')
     : '<tr><td colspan="6" class="lb-empty">No runs recorded in this mode yet. Launch a sortie to claim #1!</td></tr>';
@@ -193,7 +196,7 @@ export function leaderboard({ mode, entries, pilotName }) {
       <div class="lb-tabs">${tabs}</div>
       <div class="pilot-edit">
         <label class="meta" for="pilot-name">CALLSIGN</label>
-        <input id="pilot-name" type="text" maxlength="14" value="${esc(pilotName)}" data-setting="pilotName" placeholder="PILOT" autocomplete="off">
+        <input id="pilot-name" type="text" maxlength="14" pattern="[A-Za-z0-9 _-]{1,14}" value="${esc(pilotName)}" data-setting="pilotName" placeholder="PILOT" autocomplete="off" spellcheck="false">
       </div>
     </div>
     <div class="lb-wrap">
@@ -241,9 +244,9 @@ export function gameOver({ result }) {
     if (r.daily.streakReward) dailyChips.push(`<li>🔥 Day ${r.daily.streakReward.day} Streak (${esc(r.daily.streakReward.label)}) <b>+${r.daily.streakReward.xp} XP</b></li>`);
   }
   const daily = dailyChips.length ? `<h3 class="sub">Daily challenge</h3><ul class="chips">${dailyChips.join('')}</ul>` : '';
-  const levelUp = r.levelAfter > r.levelBefore ? `<p class="levelup">LEVEL UP! ${r.levelBefore} → ${r.levelAfter}</p>` : '';
+  const levelUp = r.levelAfter > r.levelBefore ? `<p class="levelup">LEVEL UP! ${num(r.levelBefore)} → ${num(r.levelAfter)}</p>` : '';
   const unlocked = r.unlockedCosmetics.length ? `<p class="meta">New in the Hangar: ${r.unlockedCosmetics.map((c) => esc(c.name)).join(', ')}</p>` : '';
-  const lbBadge = r.leaderboardRank ? `<span class="lb-pill">#${r.leaderboardRank} LOCAL</span>` : '';
+  const lbBadge = r.leaderboardRank ? `<span class="lb-pill">#${num(r.leaderboardRank)} LOCAL</span>` : '';
   return `<div class="panel">
     <div class="go-head">
       <div><h2>${title}</h2><p class="meta">Best: ${num(r.bestScore)} ${lbBadge}</p></div>

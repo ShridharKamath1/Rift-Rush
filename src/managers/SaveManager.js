@@ -160,7 +160,13 @@ export function validateSave(raw, now = Date.now()) {
   const achievements = {};
   if (isObj(r.achievements)) {
     for (const [id, at] of Object.entries(r.achievements)) {
-      if (/^[a-z_]{1,40}$/.test(id) && typeof at === 'number' && Number.isFinite(at)) achievements[id] = at;
+      if (
+        /^[a-z_]{1,40}$/.test(id)
+        && id !== '__proto__' && id !== 'constructor' && id !== 'prototype'
+        && typeof at === 'number' && Number.isFinite(at) && at >= 0 && at <= 1e15
+      ) {
+        achievements[id] = at;
+      }
     }
   }
   const hs = isObj(r.highScores) ? r.highScores : {};
